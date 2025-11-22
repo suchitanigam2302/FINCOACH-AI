@@ -1,0 +1,137 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  phone     String?  @unique
+  email     String?  @unique
+  name      String?
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  profile       UserProfile?
+  incomeSources IncomeSource[]
+  transactions  Transaction[]
+  obligations   Obligation[]
+  goals         Goal[]
+  plans         Plan[]
+  nudges        Nudge[]
+  chatMessages  ChatMessage[]
+
+  @@map("users")
+}
+
+model UserProfile {
+  id                String  @id @default(cuid())
+  userId            String  @unique @map("user_id")
+  occupation        String?
+  incomeVariability String? @map("income_variability")
+  city              String?
+  platforms         String[] // Array of platform names
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("user_profile")
+}
+
+model IncomeSource {
+  id          String  @id @default(cuid())
+  userId      String  @map("user_id")
+  type        String  // "gig", "freelance", "salaried", etc.
+  platform    String? // "Swiggy", "Zomato", "Uber", etc.
+  payoutCycle String? @map("payout_cycle") // "daily", "weekly", "monthly"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("income_sources")
+}
+
+model Transaction {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  timestamp   DateTime @default(now()) @map("ts")
+  amount      Float
+  direction   String   // "income" or "expense"
+  category    String?  // "food", "transport", "rent", etc.
+  description String?
+  source      String?  // "manual", "csv", "bank_api"
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("transactions")
+}
+
+model Obligation {
+  id       String @id @default(cuid())
+  userId   String @map("user_id")
+  type     String // "rent", "emi", "bills", etc.
+  amount   Float
+  dueDay   Int    @map("due_day") // Day of month (1-31)
+  priority String @default("medium") // "high", "medium", "low"
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("obligations")
+}
+
+model Goal {
+  id           String   @id @default(cuid())
+  userId       String   @map("user_id")
+  goalType     String   @map("goal_type") // "emergency_fund", "rent_security", etc.
+  label        String
+  targetAmount Float?   @map("target_amount")
+  targetDate   DateTime? @map("target_date")
+  status       String   @default("active") // "active", "completed", "paused"
+  createdAt    DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("goals")
+}
+
+model Plan {
+  id          String   @id @default(cuid())
+  userId      String   @map("user_id")
+  payloadJson Json     @map("payload_json") // Store plan details as JSON
+  status      String   @default("active") // "active", "completed", "expired"
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("plans")
+}
+
+model Nudge {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  title     String
+  body      String
+  status    String   @default("unread") // "unread", "read", "dismissed"
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("nudges")
+}
+
+model ChatMessage {
+  id        String   @id @default(cuid())
+  userId    String   @map("user_id")
+  role      String   // "user" or "assistant"
+  content   String
+  createdAt DateTime @default(now()) @map("created_at")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("chat_messages")
+}
